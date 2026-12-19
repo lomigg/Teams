@@ -1,0 +1,646 @@
+# ██████╗ ██╗  ████████╗███████╗████████╗███████╗ █████╗ ███╗   ███╗███████╗
+# ██╔══██╗██║  ╚══██╔══╝╚════██║╚══██╔══╝██╔════╝██╔══██╗████╗ ████║██╔════╝
+# ██████╔╝██║     ██║       ██╔╝   ██║   █████╗  ███████║██╔████╔██║███████╗
+# ██╔══██╗██║     ██║      ██╔╝    ██║   ██╔══╝  ██╔══██║██║╚██╔╝██║╚════██║
+# ██████╔╝███████╗██║      ██║     ██║   ███████╗██║  ██║██║ ╚═╝ ██║███████║
+# ╚═════╝ ╚══════╝╚═╝      ╚═╝     ╚═╝   ╚══════╝╚═╝  ╚═╝╚═╝     ╚═╝╚══════╝
+
+# Made by: bltz
+# Plugin: bltzTeams v1.0
+# Description: Team management plugin for Minecraft
+
+language: "vi"
+
+# Database settings
+database:
+  type: "h2" # "h2" or "yaml"
+  filename: "bltzteams_data" # Only applies to H2 database
+
+# Team settings
+team:
+  max-members: 45
+  teleport-delay: 5 # Seconds for home teleport countdown
+  name-min-length: 3
+  name-max-length: 16
+  displayname-min-length: 3
+  displayname-max-length: 32
+  invite-expiry-seconds: 300
+  ally-request-expiry-seconds: 300
+  invite-cooldown-seconds: 5
+
+  # Placeholder fallback settings
+  placeholder-no-team: "&7No Team"
+
+  # Team Chat settings
+  chat:
+    enabled: true
+    cooldown-seconds: 2
+    auto-team-chat: false # Automatically send messages to team chat when chatting normally
+    show-team-chat-in-public: false # Show team chat messages in public chat
+    hide-public-chat: false # Hide public chat when in team chat mode
+
+# GUI settings
+gui:
+  team-gui:
+    title: "Team (Page %page%)"
+    items:
+      info:
+        slot: 49
+        material: "IRON_HELMET"
+        name: "&eTeam %team%"
+        lore:
+          - "&7Owner: &f%owner%"
+          - "&7Members: &f%members%"
+          - "&7Click to refresh"
+      home:
+        slot: 52
+        material: "WHITE_BANNER"
+        name: "&eTeam Home"
+        lore:
+          - "&7Click to teleport to home"
+      member-head:
+        material: "PLAYER_HEAD"
+        name: "&f%player%"
+        lore:
+          - "&7Role: %role%"
+          - "&7Status: %status%"
+          - "&7Joined: &f%join_date%"
+          - "&8----------------------"
+          - "&eClick to view member options"
+      fill:
+        material: "GRAY_STAINED_GLASS_PANE"
+        name: " "
+        lore: []
+      previous-page:
+        slot: 48
+        material: "ARROW"
+        name: "&ePrevious Page"
+        lore:
+          - "&7Click to go to previous page"
+      next-page:
+        slot: 50
+        material: "ARROW"
+        name: "&eNext Page"
+        lore:
+          - "&7Click to go to next page"
+      search:
+        slot: 45
+        material: "OAK_SIGN"
+        name: "&eSearch"
+        lore:
+          - "&7Click to enter the member's name you want to search for"
+          - "&7The system will open a sign for you to type"
+        # Sign material used for the SignGUI (must be a sign material)
+        sign-type: "OAK_SIGN"
+        # Which line (1-4) is the input line
+        sign-input-line: 1
+        # Up to 4 lines displayed on the sign when opening the search SignGUI.
+        sign-gui:
+          - ""
+          - "^^^^^^^^^^^^"
+          - "Search Player"
+          - ""
+      filter:
+        slot: 46
+        material: "HOPPER"
+        name: "&eFilter"
+        lore:
+          JOIN_DATE:
+            - ""
+            - "&fSort by specific criteria."
+            - ""
+            - "&a• Join date"
+            - "&7• Permissions"
+            - "&7• Online players"
+            - "&7• Alphabetically"
+            - ""
+            - "&eClick here to change"
+          PERMISSIONS:
+            - ""
+            - "&fSort by specific criteria."
+            - ""
+            - "&7• Join date"
+            - "&a• Permissions"
+            - "&7• Online players"
+            - "&7• Alphabetically"
+            - ""
+            - "&eClick here to change"
+          ONLINE:
+            - ""
+            - "&fSort by specific criteria."
+            - ""
+            - "&7• Join date"
+            - "&7• Permissions"
+            - "&a• Online players"
+            - "&7• Alphabetically"
+            - ""
+            - "&eClick here to change"
+          ALPHABET:
+            - ""
+            - "&fSort by specific criteria."
+            - ""
+            - "&7• Join date"
+            - "&7• Permissions"
+            - "&7• Online players"
+            - "&a• Alphabetically"
+            - ""
+            - "&eClick here to change"
+      pvp:
+        slot: 53
+        material: "IRON_SWORD"
+        name: "&eTeam PvP"
+        lore:
+          - "&fStatus: %pvp_status%"
+          - "&fMembers can attack each other"
+          - "&fClick to toggle status"
+      echest:
+        slot: 51
+        material: "ENDER_CHEST"
+        name: "&eTeam Ender Chest"
+        lore:
+          - "&7Click to open team ender chest"
+          - "&7Shared storage for all team members"
+    defaults:
+      first-page: "&7This is the first page"
+      last-page: "&7This is the last page"
+      role-owner: "&cOwner"
+      role-member: "&7Member"
+      status-online: "&aOnline"
+      status-offline: "&cOffline"
+
+  team-echest:
+    title: "Team Ender Chest - %team%"
+    size: 36
+    content:
+      start-col: 0 # Starting column (0-8)
+      end-col: 8 # Ending column (0-8)
+      rows: 3 # Number of rows (3 rows = slots 0-26)
+    custom-items:
+      back:
+        slot: 27
+        material: "ARROW"
+        name: "&c&l← Back to Team"
+        lore:
+          - "&7Click to return to team menu"
+      info:
+        slot: 31
+        material: "ENDER_CHEST"
+        name: "&eTeam Ender Chest"
+        lore:
+          - "&7Shared storage for team members"
+          - "&7All members can access this chest"
+      fill:
+        slot:
+          - 28
+          - 29
+          - 30
+          - 32
+          - 33
+          - 34
+          - 35
+        material: "BLACK_STAINED_GLASS_PANE"
+        name: "&8"
+        lore: []
+  team-editor-gui:
+    title: "Edit %player%"
+    items:
+      echest:
+        slot: 4
+        material: "ENDER_CHEST"
+        name: "&aTeam Ender Chest"
+        lore:
+          - "&7Allow &f%player% &7to use"
+          - "&7team ender chest"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      homes:
+        slot: 10
+        material: "WHITE_BANNER"
+        name: "&aHome"
+        lore:
+          - "&7Allow &f%player% &7to set and delete"
+          - "&7team home location."
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      invite:
+        slot: 11
+        material: "WRITABLE_BOOK"
+        name: "&aInvite"
+        lore:
+          - "&7Allow &f%player% &7to invite"
+          - "&7or kick other players"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      pvp:
+        slot: 12
+        material: "IRON_SWORD"
+        name: "&aPvP"
+        lore:
+          - "&7Allow &f%player% &7to toggle team PvP status"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      teleport:
+        slot: 13
+        material: "ENDER_PEARL"
+        name: "&aTeleport"
+        lore:
+          - "&7Allow &f%player% &7to teleport"
+          - "&7to team home"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      chat:
+        slot: 14
+        material: "PAPER"
+        name: "&aTeam Chat"
+        lore:
+          - "&7Allow &f%player% &7to chat"
+          - "&7in team chat"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      rename:
+        slot: 15
+        material: "NAME_TAG"
+        name: "&aRename Team"
+        lore:
+          - "&7Allow &f%player% &7to rename"
+          - "&7the team"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      setdisplayname:
+        slot: 16
+        material: "TORCHFLOWER"
+        name: "&aDisplayname Team"
+        lore:
+          - "&7Allow &f%player% &7to set"
+          - "&7team display name"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      manageally:
+        slot: 21
+        material: "DIAMOND_SWORD"
+        name: "&aManage Allies"
+        lore:
+          - "&7Allow &f%player% &7to manage"
+          - "&7team allies"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      managemembers:
+        slot: 23
+        material: "GOLDEN_AXE"
+        name: "&aManage Members"
+        lore:
+          - "&7Allow &f%player% &7to manage"
+          - "&7other team members"
+          - "&fStatus: %status%"
+        status:
+          enabled: "&a&lON"
+          disabled: "&c&lOFF"
+      kick:
+        slot: 26
+        material: "OAK_DOOR"
+        name: "&aKick"
+        lore:
+          - "&7Kick &f%player% &7from team"
+          - "&c&lWARNING: This action cannot be undone!"
+      back:
+        slot: 18
+        material: "RED_STAINED_GLASS_PANE"
+        name: "&cGo Back"
+        lore:
+          - "&7Click to go back"
+  disband-gui:
+    title: "&cConfirm Disband Team"
+    items:
+      cancel:
+        slot: 11
+        material: "RED_STAINED_GLASS_PANE"
+        name: "&cCancel"
+        lore:
+          - "&7Click to cancel disbanding the team."
+      confirm:
+        slot: 15
+        material: "LIME_STAINED_GLASS_PANE"
+        name: "&aConfirm"
+        lore:
+          - "&7Click to confirm disbanding the team."
+      fill:
+        material: "GRAY_STAINED_GLASS_PANE"
+        name: " "
+        lore: []
+  ally-gui:
+    title: "&8Team List - Page %page%"
+    gui-size: 45
+    max-teams-per-page: 27
+    items:
+      team:
+        material: "GLOW_ITEM_FRAME"
+        name: "&e%team%"
+        lore:
+          - "&7Owner: &f%owner%"
+          - "&7Members: &f%members%"
+          - "&7Created: &f%created%"
+          - "&7Status: %status%"
+      team-status:
+        ally: "&aAlready allied"
+        sent: "&eAlly request sent"
+        received: "&bAlly request received"
+        received-accept: "&7Click to accept"
+        send: "&7Click to send ally request"
+        no-relationship: "&7No ally relationship"
+      navigation:
+        prev:
+          slot: 27
+          material: "ARROW"
+          name: "&aPrevious Page"
+          lore:
+            - "&7Click to go to page %page%"
+        next:
+          slot: 35
+          material: "ARROW"
+          name: "&aNext Page"
+          lore:
+            - "&7Click to go to page %page%"
+      player-team:
+        material: "IRON_HELMET"
+        name: "&e%team% &7(Your Team)"
+        slot: 31
+        lore:
+          - "&7Owner: &f%owner%"
+          - "&7Members: &f%members%"
+          - "&7"
+          - "&eAllies: &f(%allies_count%)"
+          - "%allies_list%"
+          - "&7"
+          - "&ePending ally requests: &f(%pending_count%)"
+          - "%pending_list%"
+      ally:
+        material: "GOLDEN_HELMET"
+        name: "&e%team%"
+        slot:
+          - 36
+          - 37
+          - 38
+          - 39
+          - 40
+          - 41
+          - 42
+          - 43
+          - 44
+        max-allies: 9
+        lore:
+          - "&7Owner: &f%owner%"
+          - "&7Members: &f%members%"
+          - "&aAlready allied"
+          - "&fPvP status: %pvp_status%"
+          - "%pvp_toggle%"
+          - "&fShift-Click to remove ally"
+        pvp-status:
+          on: "&a&lON"
+          off: "&c&lOFF"
+        pvp-toggle:
+          on: "&fClick to disable PvP with this team"
+          off: "&fClick to enable PvP with this team"
+        remove-ally-text: "&fShift-Click to remove ally"
+      empty-ally-slot:
+        material: "BARRIER"
+        name: "&cNo ally"
+        lore:
+          - "&7No ally in this slot"
+      fill:
+        material: "BLACK_STAINED_GLASS_PANE"
+        name: " "
+        lore: []
+  team-info-gui:
+    title: "Team Info - %team%"
+    items:
+      info:
+        slot: 49
+        material: "IRON_HELMET"
+        name: "&eTeam %team%"
+        lore:
+          - "&7Owner: &f%owner%"
+          - "&7Members: &f%members%"
+      home:
+        slot: 52
+        material: "WHITE_BANNER"
+        name: "&eTeam Home"
+        lore:
+          - "&7Team has set home"
+        no-home:
+          - "&cNo home set"
+      pvp:
+        slot: 53
+        material: "IRON_SWORD"
+        name: "&eTeam PvP"
+        lore:
+          - "&fStatus: %pvp_status%"
+          - "&fMembers can attack each other"
+          - "&fClick to toggle status"
+      member-head:
+        material: "PLAYER_HEAD"
+        name: "&f%player%"
+        lore:
+          - "&7Role: %role%"
+          - "&7Status: %status%"
+      fill:
+        material: "GRAY_STAINED_GLASS_PANE"
+        name: " "
+        lore: []
+    defaults:
+      role-owner: "&c[Owner]"
+      role-member: "&7Member"
+      status-online: "&aOnline"
+      status-offline: "&cOffline"
+
+# Crystal PvP Settings
+crystal-pvp:
+  team:
+    # Protect team from End Crystal damage
+    crystal: true
+    # Protect team from Respawn Anchor damage
+    anchor: true
+  ally:
+    # Protect ally from End Crystal damage
+    crystal: true
+    # Protect ally from Respawn Anchor damage
+    anchor: true
+
+# Sound Configuration
+sounds:
+  # GUI Sounds (chỉ dùng 1 sound cho mọi thao tác click trong GUI)
+  gui:
+    click:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_PLING"
+      volume: 0.5
+      pitch: 1.0
+
+  # Success/Error Sounds
+  success:
+    enabled: true
+    sound: "ENTITY_PLAYER_LEVELUP"
+    volume: 0.8
+    pitch: 1.0
+  error:
+    enabled: true
+    sound: "ENTITY_VILLAGER_NO"
+    volume: 0.8
+    pitch: 0.8
+  warning:
+    enabled: true
+    sound: "BLOCK_NOTE_BLOCK_BASS"
+    volume: 0.6
+    pitch: 0.5
+
+  # Team Action Sounds
+  team:
+    create:
+      enabled: true
+      sound: "ENTITY_PLAYER_LEVELUP"
+      volume: 0.8
+      pitch: 1.2
+    join:
+      enabled: true
+      sound: "ENTITY_EXPERIENCE_ORB_PICKUP"
+      volume: 0.7
+      pitch: 1.0
+    leave:
+      enabled: true
+      sound: "ENTITY_VILLAGER_NO"
+      volume: 0.7
+      pitch: 0.8
+    invite:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_PLING"
+      volume: 0.6
+      pitch: 1.1
+    kick:
+      enabled: true
+      sound: "ENTITY_VILLAGER_NO"
+      volume: 0.8
+      pitch: 0.7
+    disband:
+      enabled: true
+      sound: "ENTITY_GENERIC_EXPLODE"
+      volume: 0.6
+      pitch: 0.8
+
+  # Inventory Sounds
+  inventory:
+    place:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_PLING"
+      volume: 0.5
+      pitch: 1.0
+    pickup:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_HARP"
+      volume: 0.5
+      pitch: 0.9
+    swap:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_CHIME"
+      volume: 0.5
+      pitch: 1.1
+    drop:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_BASS"
+      volume: 0.5
+      pitch: 0.8
+
+  # Teleport Sounds
+  teleport:
+    countdown:
+      enabled: true
+      sound: "BLOCK_NOTE_BLOCK_PLING"
+      volume: 0.7
+      pitch: 1.0
+    success:
+      enabled: true
+      sound: "ENTITY_ENDERMAN_TELEPORT"
+      volume: 0.8
+      pitch: 1.0
+
+# Message Display Configuration
+message-display:
+  # Cách hiển thị các loại messages
+  # TITLE = Hiển thị giữa màn hình
+  # ACTIONBAR = Hiển thị trên cùng
+  # BOTH = Hiển thị cả chat + actionbar
+  # CHAT = Chỉ hiển thị trong chat
+
+  # Team Management Messages
+  team-created: "TITLE"
+  team-joined: "TITLE"
+  team-left: "TITLE"
+  team-disbanded: "TITLE"
+  team-full: "ACTIONBAR"
+
+  # Player Action Messages
+  player-invited: "TITLE"
+  player-kicked: "TITLE"
+  player-joined-team: "TITLE"
+  player-left-team: "TITLE"
+
+  # Permission & Status Messages
+  permission-changed: "ACTIONBAR"
+  pvp-enabled: "ACTIONBAR"
+  pvp-disabled: "ACTIONBAR"
+
+  # Home & Teleport Messages
+  home-set: "TITLE"
+  home-deleted: "TITLE"
+  teleporting: "ACTIONBAR"
+  teleport-success: "TITLE"
+
+  # Error Messages
+  no-permission: "ACTIONBAR"
+  not-in-team: "ACTIONBAR"
+  team-not-found: "ACTIONBAR"
+  player-not-exist: "ACTIONBAR"
+
+  # Usage Messages
+  usage-create: "ACTIONBAR"
+  usage-join: "ACTIONBAR"
+  usage-invite: "ACTIONBAR"
+  usage-kick: "ACTIONBAR"
+
+  # Admin Messages
+  admin-sethome-success: "TITLE"
+  admin-delhome-success: "TITLE"
+  admin-delete-success: "TITLE"
+  admin-purge-success: "TITLE"
+
+  # Team Chat Messages
+  team-chat-enabled: "ACTIONBAR"
+  team-chat-disabled: "ACTIONBAR"
+
+  # Ally Messages
+  ally-request-sent: "ACTIONBAR"
+  ally-pvp-enabled: "ACTIONBAR"
+  ally-pvp-disabled: "ACTIONBAR"
+
+  # Search Messages
+  search-member-found: "ACTIONBAR"
+  search-member-not-found: "ACTIONBAR"
+
+  # Warning Messages
+  admin-purge-confirm: "TITLE"

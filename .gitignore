@@ -1,0 +1,7 @@
+target/
+.idea/
+*.iml
+.DS_Store
+spigot-api.jar
+placeholderapi.jar
+dependency-reduced-pom.xml
